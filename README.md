@@ -2,7 +2,7 @@
 
 # LibraFlow
 
-**A Distributed-Ready, Event-Driven Library Management & Autonomous Inventory Optimization Engine**
+**A Distributed-Ready, Event-Driven Library Management & Autonomous Inventory Optimization System**
 
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
