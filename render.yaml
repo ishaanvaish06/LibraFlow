@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: libraflow-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn libflow.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/system/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: STORAGE_BACKEND
+        value: postgres
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: libraflow-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: libraflow-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: keyvalue
+    name: libraflow-redis
+    plan: free
+    ipAllowList: []
+
+databases:
+  - name: libraflow-db
+    plan: free
+    databaseName: libraflow
+    user: libraflow_user

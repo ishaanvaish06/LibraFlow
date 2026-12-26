@@ -10,10 +10,12 @@ singletons.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from libflow.api.dependencies import build_container
@@ -55,6 +57,16 @@ app = FastAPI(
         "ML-backed late-return risk prediction."
     ),
     lifespan=lifespan,
+)
+
+_cors_raw = os.getenv("CORS_ORIGINS", "*")
+_cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()] or ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # -- Centralized error mapping ------------------------------------------------
