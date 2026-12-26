@@ -1,6 +1,6 @@
 {
   "benchmark": "concurrency-stress",
-  "run_at": "2026-09-16T08:52:18.131748+00:00",
+  "run_at": "2026-12-26T15:44:22.436187+00:00",
   "parameters": {
     "threads": 50,
     "target_copy": "CC-DEL-02"
@@ -17,6 +17,6 @@
   ],
   "successes": 1,
   "failures": 49,
-  "elapsed_seconds": 0.0249,
+  "elapsed_seconds": 0.0054,
   "passed": true
 }

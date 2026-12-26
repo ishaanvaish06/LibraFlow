@@ -286,3 +286,62 @@ class CrossBranchRebalancingEngine:
             "precision_rate_pct": precision,
             "tracked_transfers": list(self.transfers_tracked.values())[-10:],
         }
+
+
+def solve_optimal_rebalance_lp(
+    supply: List[int],
+    demand: List[int],
+    cost_matrix: List[List[float]],
+    shortage_penalty: float = 50.0,
+) -> Dict[str, Any]:
+    """
+    Solves the multi-branch inventory rebalancing problem as a Minimum-Cost Flow
+    Linear Program via ``scipy.optimize.linprog`` (HiGHS):
+        min  sum_{i,j} c_{i,j} * x_{i,j} + sum_j shortage_penalty * s_j
+        s.t. sum_j x_{i,j} <= supply[i]          (source capacity)
+             sum_i x_{i,j} + s_j >= demand[j]   (demand satisfaction with slack)
+             x_{i,j} >= 0, s_j >= 0
+    """
+    from scipy.optimize import linprog
+
+    m, n = len(supply), len(demand)
+    if m == 0 or n == 0:
+        return {"flows": [], "shortages": list(demand), "total_cost": 0.0, "status": 0}
+
+    num_flows = m * n
+    c = [cost_matrix[i][j] for i in range(m) for j in range(n)] + [shortage_penalty] * n
+
+    A_ub = []
+    b_ub = []
+    # Supply constraints: sum_j x_{i,j} <= supply[i]
+    for i in range(m):
+        row = [0.0] * (num_flows + n)
+        for j in range(n):
+            row[i * n + j] = 1.0
+        A_ub.append(row)
+        b_ub.append(float(supply[i]))
+
+    # Demand constraints: -sum_i x_{i,j} - s_j <= -demand[j]
+    for j in range(n):
+        row = [0.0] * (num_flows + n)
+        for i in range(m):
+            row[i * n + j] = -1.0
+        row[num_flows + j] = -1.0
+        A_ub.append(row)
+        b_ub.append(-float(demand[j]))
+
+    res = linprog(c, A_ub=A_ub, b_ub=b_ub, bounds=(0, None), method="highs")
+    if not res.success:
+        raise RuntimeError(f"LP rebalance solver failed: {res.message}")
+
+    flows = [
+        [round(float(res.x[i * n + j]), 4) for j in range(n)]
+        for i in range(m)
+    ]
+    shortages = [round(float(res.x[num_flows + j]), 4) for j in range(n)]
+    return {
+        "flows": flows,
+        "shortages": shortages,
+        "total_cost": round(float(res.fun), 4),
+        "status": int(res.status),
+    }
